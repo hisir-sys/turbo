@@ -21,7 +21,10 @@ class SkillPackageTests(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 names = set(archive.namelist())
             self.assertIn("public-reel-intelligence/SKILL.md", names)
-            self.assertIn("public-reel-intelligence/references/report-schema.md", names)\n            self.assertIn("public-reel-intelligence/scripts/ingest_public_url.py", names)\n            self.assertIn("public-reel-intelligence/scripts/inspect_media.py", names)
+            self.assertIn("public-reel-intelligence/references/report-schema.md", names)
+            self.assertIn("public-reel-intelligence/scripts/ingest_public_url.py", names)
+            self.assertIn("public-reel-intelligence/scripts/inspect_media.py", names)
+            self.assertIn("public-reel-intelligence/requirements-ingest.txt", names)
         finally:
             output.unlink(missing_ok=True)
             try:

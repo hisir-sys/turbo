@@ -28,3 +28,10 @@ jobs:
         run: python scripts/package_skill.py
       - name: Check package exists
         run: test -s dist/public-reel-intelligence.zip
+      - name: Upload installable Claude skill ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-reel-intelligence-skill
+          path: dist/public-reel-intelligence.zip
+          if-no-files-found: error
+          retention-days: 30
