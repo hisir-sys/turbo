@@ -4,7 +4,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from render_report import render_markdown_report, timestamp
+from render_report import render_markdown_report, render_html_report, timestamp
 
 
 class MarkdownReportTests(unittest.TestCase):
@@ -57,6 +57,27 @@ class MarkdownReportTests(unittest.TestCase):
         self.assertLess(output.index("00:01 · Frame"), output.index("00:03 · Speech"))
         self.assertLess(output.index("00:03 · Speech"), output.index("00:05 · On-screen text"))
         self.assertLess(output.index("00:05 · On-screen text"), output.index("00:07 · Link"))
+
+
+    def test_html_report_escapes_source_text_and_links_local_frames(self):
+        report = {
+            "source": {"title": "<script>alert(1)</script>", "platform": "Video", "creator": "A&B",
+                       "original_url": "https://example.com"},
+            "inspection": {
+                "metadata": {"video": {"width": 720, "height": 1280}},
+                "frames": [{"timestamp_seconds": 8, "file": "/tmp/inspection/frame-0001.jpg"}],
+                "transcript": {"status": "complete", "segments": [{"start_seconds": 2, "text": "<img onerror=bad>"}]},
+                "on_screen_text": [{"timestamp_seconds": 3, "text": "SALE & SAVE"}],
+                "audio": {"file": "/tmp/inspection/audio.wav"},
+            },
+        }
+        output = render_html_report(report, Path("/tmp/report"))
+        self.assertIn("&lt;script&gt;", output)
+        self.assertNotIn("<script>alert(1)</script>", output)
+        self.assertIn("&lt;img onerror=bad&gt;", output)
+        self.assertIn("inspection/frame-0001.jpg", output)
+        self.assertIn("controls", output)
+        self.assertIn("Evidence timeline", output)
 
 
 if __name__ == "__main__":

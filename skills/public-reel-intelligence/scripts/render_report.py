@@ -139,6 +139,83 @@ def render_markdown_report(report: dict) -> str:
     return "\n".join(lines)
 
 
+
+def render_html_report(report: dict, report_dir: Path) -> str:
+    """Create a self-contained, offline HTML dossier with local frame previews."""
+    import html
+    import os
+
+    source = report.get("source", {})
+    media = report.get("inspection", {})
+    metadata = media.get("metadata", {})
+    esc = lambda value: html.escape(str(value if value is not None else ""), quote=True)
+    title = esc(source.get("title") or "Public Video Intelligence Report")
+    cards = []
+    for frame in media.get("frames", []):
+        frame_path = Path(str(frame.get("file") or ""))
+        if not frame_path:
+            continue
+        try:
+            relative = os.path.relpath(frame_path, report_dir)
+        except ValueError:
+            relative = str(frame_path)
+        cards.append(
+            '<figure><img loading="lazy" src="' + esc(relative) + '" alt="Frame at '
+            + esc(timestamp(frame.get("timestamp_seconds"))) + '"><figcaption>'
+            + esc(timestamp(frame.get("timestamp_seconds"))) + ' · ' + esc(frame_path.name)
+            + '</figcaption></figure>'
+        )
+    transcript = media.get("transcript", {}).get("segments", [])
+    transcript_html = "".join(
+        '<li><time>' + esc(timestamp(row.get("start_seconds"))) + '</time> '
+        + esc(row.get("text")) + '</li>' for row in transcript
+    ) or "<li>Transcript unavailable.</li>"
+    ocr_html = "".join(
+        '<li><time>' + esc(timestamp(row.get("timestamp_seconds"))) + '</time> '
+        + esc(row.get("text")) + '</li>' for row in media.get("on_screen_text", [])
+    ) or "<li>No OCR text returned.</li>"
+    timeline_html = "".join(
+        '<li><time>' + esc(timestamp(seconds)) + '</time><strong>' + esc(kind)
+        + '</strong> ' + esc(detail) + '</li>'
+        for seconds, kind, detail in _timeline(report)
+    ) or "<li>No timestamped evidence available.</li>"
+    audio = media.get("audio") or {}
+    audio_html = ""
+    if audio.get("file"):
+        audio_path = Path(str(audio["file"]))
+        try:
+            audio_src = os.path.relpath(audio_path, report_dir)
+        except ValueError:
+            audio_src = str(audio_path)
+        audio_html = '<section><h2>Extracted audio</h2><audio controls preload="metadata" src="' + esc(audio_src) + '"></audio></section>'
+    return """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>""" + title + """</title><style>
+:root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif}body{max-width:1100px;margin:0 auto;padding:28px;background:Canvas;color:CanvasText}
+h1,h2{line-height:1.2}section{margin:28px 0;padding:20px;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:16px}
+ul{padding-left:22px}li{margin:8px 0}time{font-variant-numeric:tabular-nums;color:GrayText;margin-right:10px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+figure{margin:0}img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain;background:#111;border-radius:10px}
+figcaption{font-size:.85rem;color:GrayText;margin-top:6px}audio{width:100%}
+</style></head><body><h1>""" + title + """</h1>
+<p>""" + esc(source.get("platform") or "Platform unavailable") + " · " + esc(source.get("creator") or "Creator unavailable") + """</p>
+<section><h2>Overview</h2><ul>
+<li>Duration: """ + esc(source.get("duration_seconds") or "Unavailable") + """ seconds</li>
+<li>Resolution: """ + esc(metadata.get("video", {}).get("width", "?")) + " × " + esc(metadata.get("video", {}).get("height", "?")) + """</li>
+<li>Frames sampled: """ + str(len(media.get("frames") or [])) + """</li>
+<li>Transcript: """ + esc(media.get("transcript", {}).get("status") or "unavailable") + """</li>
+<li>Original URL: """ + esc(source.get("original_url") or "Unavailable") + """</li>
+</ul></section>
+<section><h2>Evidence timeline</h2><ul>""" + timeline_html + """</ul></section>
+<section><h2>Frame gallery</h2><div class="gallery">""" + "".join(cards) + """</div></section>
+<section><h2>Speech transcript</h2><ul>""" + transcript_html + """</ul></section>
+<section><h2>On-screen text</h2><ul>""" + ocr_html + """</ul></section>
+""" + audio_html + """
+<footer><p>Machine-generated OCR and transcription may contain errors. Verify important findings against the source.</p></footer>
+</body></html>
+"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path, help="ingestion-report.json")
@@ -147,7 +224,10 @@ def main():
     data = json.loads(args.report.read_text(encoding="utf-8"))
     target = args.output or args.report.with_name("report.md")
     target.write_text(render_markdown_report(data), encoding="utf-8")
+    html_target = target.with_suffix(".html")
+    html_target.write_text(render_html_report(data, target.parent), encoding="utf-8")
     print(target)
+    print(html_target)
 
 
 if __name__ == "__main__":
