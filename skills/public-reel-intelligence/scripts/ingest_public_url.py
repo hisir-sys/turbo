@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from inspect_media import inspect
+from inspect_media import inspect\nfrom extract_references import extract as extract_references, segments as parse_caption_segments
 
 ALLOWED_HOSTS = {
     "youtube.com", "youtu.be", "youtube-nocookie.com",
@@ -128,6 +128,39 @@ def main() -> int:
             video, args.output / "inspection", args.interval, args.max_frames,
             True, args.transcribe, args.model, args.device,
         )
+        reference_sources = []
+        description = info.get("description") or ""
+        if description:
+            reference_sources.append({
+                "source_type": "post_description",
+                "segments": [{"start_seconds": None, "end_seconds": None, "text": description}],
+            })
+        for subtitle_path in sidecars:
+            if subtitle_path.suffix.lower() in {".vtt", ".srt"}:
+                try:
+                    subtitle_text = subtitle_path.read_text(encoding="utf-8", errors="replace")
+                    reference_sources.append({
+                        "source_type": "subtitle",
+                        "file": str(subtitle_path),
+                        "segments": parse_caption_segments(subtitle_text),
+                    })
+                except OSError:
+                    continue
+        transcript_rows = media_report.get("transcript", {}).get("segments", [])
+        if transcript_rows:
+            reference_sources.append({"source_type": "speech_transcript", "segments": transcript_rows})
+        for item in media_report.get("on_screen_text", []):
+            reference_sources.append({
+                "source_type": "on_screen_ocr",
+                "segments": [{"start_seconds": item.get("timestamp_seconds"),
+                              "end_seconds": None, "text": item.get("text", "")}],
+            })
+        combined_segments = []
+        for source in reference_sources:
+            for segment in source["segments"]:
+                if segment.get("text"):
+                    combined_segments.append(segment)
+        extracted_references = extract_references(combined_segments)
         metadata = {
             "original_url": url,
             "canonical_url": info.get("webpage_url"),
@@ -140,9 +173,9 @@ def main() -> int:
             "description": info.get("description"),
             "view_count": info.get("view_count"),
             "like_count": info.get("like_count"),
-            "comment_count": info.get("comment_count"),
+            "comment_count": info.get("comment_count"),\n            "platform_tags": info.get("tags") or [],\n            "categories": info.get("categories") or [],
             "media_file": str(video),
-            "sidecar_files": [str(p) for p in sidecars],
+            "sidecar_files": [str(p) for p in sidecars],\n            "reference_sources": reference_sources,\n            "extracted_references": extracted_references,
             "subtitles": [str(p) for p in sidecars if p.suffix.lower() in {".vtt", ".srt"}],
         }
         (args.output / "source-metadata.json").write_text(

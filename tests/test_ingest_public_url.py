@@ -1,9 +1,12 @@
 import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
-FILE = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts" / "ingest_public_url.py"
-sys.path.insert(0, str(FILE.parent))\nspec = importlib.util.spec_from_file_location("ingest_public_url", FILE)
+SCRIPT_DIR = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts"
+sys.path.insert(0, str(SCRIPT_DIR))
+FILE = SCRIPT_DIR / "ingest_public_url.py"
+spec = importlib.util.spec_from_file_location("ingest_public_url", FILE)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
@@ -24,17 +27,26 @@ class PublicURLValidationTests(unittest.TestCase):
 
     def test_rejects_non_video_or_unknown_hosts(self):
         for url in (
-            "https://example.com/reel/1",
-            "file:///tmp/video.mp4",
-            "javascript:alert(1)",
-            "https://youtube.com.evil.example/shorts/abc",
-            "https://user:pass@youtube.com/shorts/abc",
-            "https://youtube.com:8443/shorts/abc",
+            "https://example.com/reel/1", "file:///tmp/video.mp4",
+            "javascript:alert(1)", "https://youtube.com.evil.example/shorts/abc",
+            "https://user:pass@youtube.com/shorts/abc", "https://youtube.com:8443/shorts/abc",
             "https://youtube.com/",
         ):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
                     module.validate_public_url(url)
+
+    def test_combines_description_subtitle_and_transcript_references(self):
+        sources = [
+            {"source_type": "description", "segments": [{"start_seconds": None, "text": "See https://example.com @Creator #Demo"}]},
+            {"source_type": "subtitle", "segments": [{"start_seconds": 3.0, "text": "Visit www.example.org"}]},
+            {"source_type": "speech", "segments": [{"start_seconds": 8.0, "text": "Follow @Another #Launch"}]},
+        ]
+        combined = [segment for source in sources for segment in source["segments"]]
+        refs = module.extract_references(combined)
+        self.assertEqual(len(refs["links"]), 2)
+        self.assertEqual(len(refs["account_mentions"]), 2)
+        self.assertEqual(len(refs["hashtags"]), 2)
 
 
 if __name__ == "__main__":
