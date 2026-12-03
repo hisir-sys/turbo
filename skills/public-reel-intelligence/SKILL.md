@@ -26,10 +26,10 @@ Turn a **publicly accessible video URL** into a careful, source-grounded intelli
 When a Python environment with the bundled dependencies is available, run the URL-first ingestion helper for supported public video URLs:
 
 ```bash
-python scripts/ingest_public_url.py "PUBLIC_VIDEO_URL" --output ./reel-analysis --interval 1.5 --max-frames 240 --transcribe
+python scripts/ingest_public_url.py "PUBLIC_VIDEO_URL" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --transcribe
 ```
 
-Install `requirements-ingest.txt`, FFmpeg, and FFprobe first. Tesseract enables OCR; `--transcribe` additionally requires `requirements-media.txt`. The helper accepts only allowlisted public video hosts, uses no cookies or browser sessions, and applies duration and file-size limits. It writes `ingestion-report.json` plus a readable `report.md` dossier with metadata, extracted references, OCR, transcript, and timestamped frame index. Read [references/url-ingestion.md](references/url-ingestion.md) for setup, supported hosts, outputs, and boundaries. If ingestion fails because the platform does not expose public media, continue with public page metadata/captions only and clearly mark the video stream unavailable. Never retry with credentials, cookies, or access-control workarounds.
+Install `requirements-ingest.txt`, FFmpeg, and FFprobe first. Tesseract enables OCR; `--transcribe` additionally requires `requirements-media.txt`. The helper accepts only allowlisted public video hosts, uses no cookies or browser sessions, and applies duration and file-size limits. Scene-aware sampling adds frames around detected visual transitions while respecting the frame cap. It writes `ingestion-report.json` plus a readable `report.md` dossier with metadata, extracted references, OCR, transcript, and timestamped frame index. Read [references/url-ingestion.md](references/url-ingestion.md) for setup, supported hosts, outputs, and boundaries. If ingestion fails because the platform does not expose public media, continue with public page metadata/captions only and clearly mark the video stream unavailable. Never retry with credentials, cookies, or access-control workarounds.
 
 
 

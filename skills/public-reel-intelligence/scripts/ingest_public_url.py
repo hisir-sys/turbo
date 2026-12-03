@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from inspect_media import inspect
+from inspect_media import inspect, detect_scene_times
 from extract_references import extract as extract_references, segments as parse_caption_segments
 from render_report import render_markdown_report
 
@@ -151,6 +151,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("reel-analysis"))
     parser.add_argument("--interval", type=float, default=1.5)
     parser.add_argument("--max-frames", type=int, default=240)
+    parser.add_argument("--scene-threshold", type=float, default=0.35, help="Scene-change sensitivity (0.05-0.95); use 0 to disable")
     parser.add_argument("--transcribe", action="store_true")
     parser.add_argument("--model", default="small")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
@@ -159,9 +160,10 @@ def main() -> int:
     try:
         url = validate_public_url(args.url)
         video, info, sidecars = download_public_video(url, args.output / "source")
+        scene_times = detect_scene_times(video, args.scene_threshold, args.max_frames) if args.scene_threshold > 0 else []
         media_report = inspect(
             video, args.output / "inspection", args.interval, args.max_frames,
-            True, args.transcribe, args.model, args.device,
+            True, args.transcribe, args.model, args.device, scene_times,
         )
         reference_sources, references = collect_reference_sources(info, sidecars, media_report)
         metadata = {

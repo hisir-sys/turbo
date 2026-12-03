@@ -18,10 +18,10 @@ python -m pip install -r requirements-ingest.txt
 ## Analyze a public video URL
 
 ```bash
-python scripts/ingest_public_url.py "https://www.youtube.com/shorts/VIDEO_ID" --output ./reel-analysis --interval 1.5 --max-frames 240 --transcribe
+python scripts/ingest_public_url.py "https://www.youtube.com/shorts/VIDEO_ID" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --transcribe
 ```
 
-The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames, runs OCR, and optionally transcribes speech. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, and a combined JSON report.
+The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames at regular intervals and detected scene changes, runs OCR, and optionally transcribes speech. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, and a combined JSON report.
 
 ## Access and resource limits
 
