@@ -1,0 +1,58 @@
+name: Publish Claude skill release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag, for example v1.0.0
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build and validate Claude skill ZIP
+        run: |
+          python scripts/package_skill.py --output dist/public-reel-intelligence.zip
+          python -m zipfile -t dist/public-reel-intelligence.zip
+      - name: Select release tag
+        id: release
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "tag=${{ inputs.tag_name }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish ZIP to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Public Reel Intelligence ${{ steps.release.outputs.tag }}
+          body: |
+            Installable Claude Skill ZIP.
+
+            Download public-reel-intelligence.zip and upload it in Claude's Settings > Capabilities > Skills (or the Skills upload interface available on your account/workspace).
+
+            Includes public video URL ingestion, sampled frames, audio extraction, optional speech transcription, OCR, captions, link/hashtag/mention extraction, and structured evidence reporting.
+
+            Platform access varies. No sign-in, cookies, private content, or access-control bypasses are used.
+          files: dist/public-reel-intelligence.zip
+          fail_on_unmatched_files: true
+          make_latest: true
