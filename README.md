@@ -13,7 +13,11 @@ It is designed to extract all information exposed by the material actually inspe
 
 Claude's available browsing and media tools determine what can actually be inspected. The skill does not itself grant network, platform, or video-decoding access.
 
-## Actual media inspection\n\nThe URL-first pipeline uses yt-dlp for supported public video URLs, saves available subtitles and metadata, then samples real frames, extracts the audio track, runs OCR on sampled frames when Tesseract is installed, and optionally transcribes speech with faster-whisper. It writes a JSON report plus timestamped frame files and audio. See [media inspection guide](skills/public-reel-intelligence/references/media-inspection.md). It supports public URL ingestion without cookies or sign-in; see the [URL ingestion guide](skills/public-reel-intelligence/references/url-ingestion.md) for supported hosts and limits. The local inspector remains available for user-provided media.\n\n## What it extracts
+## Actual media inspection
+
+The URL-first pipeline uses yt-dlp for supported public video URLs, saves available subtitles and metadata, then samples real frames, extracts the audio track, runs OCR on sampled frames when Tesseract is installed, and optionally transcribes speech with faster-whisper. It writes a JSON report plus timestamped frame files and audio. See [media inspection guide](skills/public-reel-intelligence/references/media-inspection.md). It supports public URL ingestion without cookies or sign-in; see the [URL ingestion guide](skills/public-reel-intelligence/references/url-ingestion.md) for supported hosts and limits. The local inspector remains available for user-provided media.
+
+## What it extracts
 
 - Platform, canonical URL, public creator and post metadata
 - Available captions and transcripts, with timestamps
