@@ -6,7 +6,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "public-reel-intelligence"
-REQUIRED = ("SKILL.md", "references/report-schema.md", "references/platform-guidance.md", "references/media-inspection.md", "scripts/inspect_media.py", "requirements-media.txt")
+REQUIRED = ("SKILL.md", "references/report-schema.md", "references/platform-guidance.md", "references/media-inspection.md", "scripts/inspect_media.py", "scripts/ingest_public_url.py", "requirements-media.txt", "requirements-ingest.txt")
 
 
 def validate():
