@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from inspect_media import inspect
 from extract_references import extract as extract_references, segments as parse_caption_segments
+from render_report import render_markdown_report
 
 ALLOWED_HOSTS = {
     "youtube.com", "youtu.be", "youtube-nocookie.com",
@@ -192,6 +193,7 @@ def main() -> int:
             json.dumps({"source": metadata, "inspection": media_report}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
+        (args.output / "report.md").write_text(render_markdown_report({"source": metadata, "inspection": media_report}), encoding="utf-8")
         print(json.dumps({
             "status": "complete",
             "output": str(args.output.resolve()),
