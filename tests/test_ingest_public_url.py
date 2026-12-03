@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 FILE = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts" / "ingest_public_url.py"
-spec = importlib.util.spec_from_file_location("ingest_public_url", FILE)
+sys.path.insert(0, str(FILE.parent))\nspec = importlib.util.spec_from_file_location("ingest_public_url", FILE)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
