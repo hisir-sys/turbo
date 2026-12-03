@@ -152,7 +152,9 @@ def render_html_report(report: dict, report_dir: Path) -> str:
     title = esc(source.get("title") or "Public Video Intelligence Report")
     cards = []
     for frame in media.get("frames", []):
-        frame_path = Path(str(frame.get("file") or ""))
+        if not frame.get("file"):
+            continue
+        frame_path = Path(str(frame["file"]))
         if not frame_path:
             continue
         try:

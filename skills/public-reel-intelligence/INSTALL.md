@@ -11,3 +11,6 @@
 The skill instructions can guide analysis with Claude's available browsing and file tools. For deeper local media inspection, install Python 3.11+, FFmpeg/FFprobe, and the optional packages described in `requirements-ingest.txt` and `requirements-media.txt`, then run the bundled scripts in a local Python environment.
 
 Platform extractors can change and may not expose every post. The helper does not use cookies, login sessions, private APIs, or access-control workarounds. If a public platform does not expose its media, provide a video file or transcript you are authorized to share.
+
+
+URL-ingestion output includes `report.html`, an offline-friendly visual dossier with local frame previews, a timestamped evidence timeline, transcript, OCR, and extracted audio playback when available.
