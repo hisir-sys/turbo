@@ -10,7 +10,35 @@ def timestamp(value):
     if value is None:
         return "timestamp unavailable"
     seconds = max(0, int(float(value)))
-    return f"{seconds // 60:02d}:{seconds % 60:02d}"
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+
+def _timeline(report: dict) -> list[tuple[float, str, str]]:
+    """Merge timestamped transcript, OCR, links, and frame evidence."""
+    source = report.get("source", {})
+    media = report.get("inspection", {})
+    rows = []
+    transcript = media.get("transcript", {}).get("segments", [])
+    for item in transcript:
+        value = item.get("start_seconds")
+        if value is not None:
+            rows.append((float(value), "Speech", str(item.get("text") or "")))
+    for item in media.get("on_screen_text", []):
+        value = item.get("timestamp_seconds")
+        if value is not None:
+            rows.append((float(value), "On-screen text", str(item.get("text") or "")))
+    for item in media.get("frames", []):
+        value = item.get("timestamp_seconds")
+        if value is not None:
+            rows.append((float(value), "Frame", str(item.get("file") or "Frame sampled")))
+    references = source.get("extracted_references") or {}
+    for item in references.get("links", []):
+        value = item.get("timestamp_seconds")
+        if value is not None:
+            rows.append((float(value), "Link", str(item.get("url") or "")))
+    return sorted(rows, key=lambda row: (row[0], row[1]))
 
 
 def render_markdown_report(report: dict) -> str:
@@ -68,6 +96,39 @@ def render_markdown_report(report: dict) -> str:
         "- **" + timestamp(item.get("timestamp_seconds")) + ":** " + str(item.get("file"))
         for item in media.get("frames", [])
     ] or ["No frames extracted."])
+
+    lines.extend(["", "## Combined evidence timeline", ""])
+    timeline = _timeline(report)
+    lines.extend([
+        "- **" + timestamp(seconds) + " · " + kind + ":** " + detail
+        for seconds, kind, detail in timeline
+    ] or ["No timestamped transcript, OCR, link, or frame evidence was available."])
+
+    lines.extend(["", "## Commands and calls to action", ""])
+    actions = source.get("commands_and_calls_to_action") or source.get("claims_and_ctas") or []
+    lines.extend([
+        "- " + str(item.get("summary") or item.get("text") or item)
+        + (" — " + timestamp(item.get("timestamp_seconds")) if isinstance(item, dict) and item.get("timestamp_seconds") is not None else "")
+        for item in actions
+    ] or ["No separately classified commands or calls to action were supplied."])
+
+    lines.extend(["", "## Public comments", ""])
+    comments = source.get("public_comments") or []
+    lines.extend([
+        "- " + str(item.get("author_handle") or "Public commenter") + ": "
+        + str(item.get("text_summary") or item.get("summary") or "Comment summary unavailable")
+        for item in comments
+    ] or ["No public comments were supplied for analysis."])
+
+    lines.extend(["", "## Source inventory", ""])
+    source_inventory = source.get("reference_sources") or []
+    lines.extend([
+        "- **" + str(item.get("source_type") or "Source") + ":** "
+        + str(len(item.get("segments") or [])) + " segment(s)"
+        + (" — " + str(item.get("file")) if item.get("file") else "")
+        for item in source_inventory
+    ] or ["No detailed source inventory was supplied."])
+
     lines.extend(["", "## Limitations and verification", ""])
     lines.extend(["- " + str(note) for note in media.get("notes", [])])
     lines.extend([

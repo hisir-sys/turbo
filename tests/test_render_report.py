@@ -4,7 +4,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from render_report import render_markdown_report
+from render_report import render_markdown_report, timestamp
 
 
 class MarkdownReportTests(unittest.TestCase):
@@ -14,6 +14,9 @@ class MarkdownReportTests(unittest.TestCase):
                 "title": "Demo Reel", "platform": "Instagram", "creator": "Creator",
                 "creator_handle": "@creator", "duration_seconds": 10,
                 "original_url": "https://example.com/reel",
+                "reference_sources": [{"source_type": "subtitle", "segments": [{"text": "visit"}]}],
+                "commands_and_calls_to_action": [{"summary": "Visit the site", "timestamp_seconds": 4}],
+                "public_comments": [{"author_handle": "@viewer", "text_summary": "Asked about details"}],
                 "extracted_references": {
                     "links": [{"url": "https://example.org", "context": "visit", "source_type": "subtitle", "timestamp_seconds": 4}],
                     "hashtags": ["#demo"], "account_mentions": ["@demo"],
@@ -30,8 +33,30 @@ class MarkdownReportTests(unittest.TestCase):
         }
         output = render_markdown_report(report)
         for expected in ("Executive summary", "Extracted links", "https://example.org",
-                         "#demo", "@demo", "00:04", "SALE", "Speech transcript"):
+                         "#demo", "@demo", "00:04", "SALE", "Speech transcript",
+                         "Combined evidence timeline", "Commands and calls to action",
+                         "Visit the site", "Public comments", "Asked about details",
+                         "Source inventory", "subtitle"):
             self.assertIn(expected, output)
+
+    def test_timestamp_formats_hours_and_minutes(self):
+        self.assertEqual(timestamp(4), "00:04")
+        self.assertEqual(timestamp(3672), "01:01:12")
+        self.assertEqual(timestamp(None), "timestamp unavailable")
+
+    def test_combined_timeline_is_chronological(self):
+        report = {
+            "source": {"extracted_references": {"links": [{"url": "https://example.org", "timestamp_seconds": 7}]}},
+            "inspection": {
+                "transcript": {"segments": [{"start_seconds": 3, "text": "speech"}]},
+                "on_screen_text": [{"timestamp_seconds": 5, "text": "overlay"}],
+                "frames": [{"timestamp_seconds": 1, "file": "frame.jpg"}],
+            },
+        }
+        output = render_markdown_report(report)
+        self.assertLess(output.index("00:01 · Frame"), output.index("00:03 · Speech"))
+        self.assertLess(output.index("00:03 · Speech"), output.index("00:05 · On-screen text"))
+        self.assertLess(output.index("00:05 · On-screen text"), output.index("00:07 · Link"))
 
 
 if __name__ == "__main__":
