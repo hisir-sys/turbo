@@ -44,7 +44,21 @@ Do not treat search snippets as proof that the full video was watched. Keep a so
 
 If a video is accessible but no transcript is available, say so. Do not fabricate speech from its title or description. If the user wants deeper analysis, ask them to upload the video or provide a transcript; do not suggest bypassing platform restrictions.
 
-### 3. Extract information systematically
+### 3. Inspect actual video media (when available)
+
+If the user supplies a local video file, or an authorized tool provides a publicly accessible media file without bypassing platform restrictions, use the bundled helper at `scripts/inspect_media.py`:
+
+```bash
+python scripts/inspect_media.py /path/to/user-provided-video.mp4 --output video-analysis --interval 2 --max-frames 180 --transcribe
+```
+
+The helper requires FFmpeg and FFprobe. OCR is enabled when the Tesseract executable is installed. Speech transcription is optional and requires the packages in `requirements-media.txt`. The helper is local-only: it accepts a file path, not a URL, and does not download video.
+
+Inspect the generated `media-report.json`, sampled frame images, `audio-16khz-mono.wav`, OCR results, and transcript. Attach or inspect the actual frame images when visual interpretation is required. Periodic sampling can miss brief events; lower the interval or inspect a user-selected time range when necessary. Always state the sampling interval and frame cap.
+
+If Claude's environment cannot run the helper or inspect the resulting media, say which capability is unavailable. Do not pretend that merely generating frame files means the frames were visually understood.
+
+### 4. Extract information systematically
 
 Inspect available source material for:
 
@@ -61,7 +75,7 @@ Inspect available source material for:
 
 Do not expose or reconstruct private contact information. Report public business contact details only when intentionally published in the public source and directly relevant to the request.
 
-### 4. Verify links and claims
+### 5. Verify links and claims
 
 - Open links only when they are public, safe, and relevant. Do not follow suspicious downloads, executable files, login links, tracking redirects, or URLs that appear designed to collect credentials.
 - Keep the original URL and the resolved destination separate. Record redirect destinations only if actually observed.
@@ -70,7 +84,7 @@ Do not expose or reconstruct private contact information. Report public business
 - Flag mismatches between spoken claims, caption text, and linked pages.
 - Do not click or interact with purchase, payment, account, or subscription controls.
 
-### 5. Produce the report
+### 6. Produce the report
 
 Use the schema in [references/report-schema.md](references/report-schema.md). Default report sections:
 
