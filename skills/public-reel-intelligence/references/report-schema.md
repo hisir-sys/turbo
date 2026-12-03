@@ -61,8 +61,8 @@ Use this structure for a detailed analysis. Omit empty arrays only when the user
       "verification": "mentioned_not_checked | opened_public_page | unsafe_not_opened | inaccessible"
     }
   ],
-  "hashtags": [],
-  "account_mentions": [],
+  "hashtags": [],\n  "public_comments": [\n    { "author_handle": null, "text_summary": "Brief paraphrase, not a full copied comment", "timestamp_or_position": null, "source_url": null }\n  ],
+  "account_mentions": [],\n  "commands_and_calls_to_action": [],
   "claims_and_ctas": [
     {
       "type": "claim | promotion | call_to_action | opinion",

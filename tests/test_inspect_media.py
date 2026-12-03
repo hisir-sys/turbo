@@ -1,5 +1,7 @@
 import importlib.util
-import math
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,8 +13,7 @@ spec.loader.exec_module(media)
 
 class FrameSamplingTests(unittest.TestCase):
     def test_samples_cover_clip_without_exceeding_limit(self):
-        values = media.sample_times(10.0, 2.0, 20)
-        self.assertEqual(values, [0.0, 2.0, 4.0, 6.0, 8.0])
+        self.assertEqual(media.sample_times(10.0, 2.0, 20), [0.0, 2.0, 4.0, 6.0, 8.0])
 
     def test_long_video_is_capped(self):
         values = media.sample_times(3600.0, 0.1, 12)
@@ -31,6 +32,23 @@ class FrameSamplingTests(unittest.TestCase):
 
     def test_invalid_duration_returns_no_frames(self):
         self.assertEqual(media.sample_times(float("nan"), 1.0, 10), [])
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg tools unavailable")
+    def test_end_to_end_extracts_metadata_frames_and_audio(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "sample.mp4"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=2",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                "-shortest", "-pix_fmt", "yuv420p", str(source),
+            ], check=True, capture_output=True)
+            report = media.inspect(source, root / "out", 1.0, 10, False, False, "tiny", "cpu")
+            self.assertGreaterEqual(len(report["frames"]), 1)
+            self.assertIsNotNone(report["audio"])
+            self.assertTrue((root / "out" / "media-report.json").is_file())
+            self.assertTrue((root / "out" / "audio-16khz-mono.wav").is_file())
 
 
 if __name__ == "__main__":

@@ -14,8 +14,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install media inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Compile Python helpers
+        run: python -m compileall -q scripts skills/public-reel-intelligence/scripts
       - name: Validate and package Claude skill
         run: python scripts/package_skill.py
       - name: Check package exists
