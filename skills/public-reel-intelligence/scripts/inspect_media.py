@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,42 @@ def sample_times(duration: float, interval: float, maximum: int) -> list[float]:
         return [0.0]
     # Evenly distribute samples across the complete clip, including its beginning.
     return [round(i * duration / count, 3) for i in range(count)]
+
+
+
+def detect_scene_times(source: Path, threshold: float = 0.35, maximum: int = 120) -> list[float]:
+    """Detect approximate scene boundaries with FFmpeg's scene-change filter."""
+    if not math.isfinite(threshold) or not 0.05 <= threshold <= 0.95:
+        raise ValueError("Scene threshold must be between 0.05 and 0.95")
+    if maximum < 1:
+        raise ValueError("Maximum scene count must be at least one")
+    command = [
+        "ffmpeg", "-hide_banner", "-i", str(source), "-an",
+        "-vf", f"select='gt(scene,{threshold})',showinfo",
+        "-vsync", "vfr", "-f", "null", "-",
+    ]
+    completed = subprocess.run(command, check=False, capture_output=True, text=True)
+    if completed.returncode not in (0, 1):
+        raise RuntimeError("FFmpeg scene detection failed: " + completed.stderr[-1200:])
+    found = []
+    for match in re.finditer(r"pts_time:([0-9]+(?:\.[0-9]+)?)", completed.stderr):
+        timestamp = float(match.group(1))
+        if math.isfinite(timestamp) and timestamp >= 0:
+            found.append(round(timestamp, 3))
+    return found[:maximum]
+
+
+def combine_frame_times(duration: float, interval: float, maximum: int,
+                        scene_times: list[float] | None = None) -> list[float]:
+    """Combine periodic coverage with scene boundaries under a strict frame cap."""
+    regular = sample_times(duration, interval, maximum)
+    candidates = sorted(set(regular + [t for t in (scene_times or []) if 0 <= t < duration]))
+    if len(candidates) <= maximum:
+        return candidates
+    if maximum == 1:
+        return [candidates[0]]
+    indexes = [round(i * (len(candidates) - 1) / (maximum - 1)) for i in range(maximum)]
+    return [candidates[i] for i in indexes]
 
 
 def extract_frames(source: Path, directory: Path, times: list[float]) -> list[dict]:
@@ -117,14 +154,15 @@ def transcribe_audio(audio_path: Path, model_name: str, device: str) -> dict:
 
 
 def inspect(source: Path, output: Path, interval: float, maximum: int,
-            do_ocr: bool, do_transcribe: bool, model_name: str, device: str) -> dict:
+            do_ocr: bool, do_transcribe: bool, model_name: str, device: str,
+            scene_times: list[float] | None = None) -> dict:
     if not source.is_file():
         raise FileNotFoundError(f"Video file does not exist: {source}")
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         raise RuntimeError("ffmpeg and ffprobe must both be installed and available on PATH")
     output.mkdir(parents=True, exist_ok=True)
     metadata = probe_media(source)
-    frames = extract_frames(source, output / "frames", sample_times(metadata["duration_seconds"], interval, maximum))
+    frames = extract_frames(source, output / "frames", combine_frame_times(metadata["duration_seconds"], interval, maximum, scene_times))
     audio_path = output / "audio-16khz-mono.wav"
     audio = extract_audio(source, audio_path) if metadata["audio"] else None
     on_screen_text = ocr_frames(frames) if do_ocr else []
@@ -137,11 +175,12 @@ def inspect(source: Path, output: Path, interval: float, maximum: int,
         "input_file": str(source.resolve()),
         "metadata": metadata,
         "frames": frames,
+        "scene_change_timestamps_seconds": scene_times or [],
         "audio": audio,
         "on_screen_text": on_screen_text,
         "transcript": transcript,
         "notes": [
-            "Frames are periodic samples, not a guarantee that every visual event was captured.",
+            "Frames combine periodic samples with scene-change samples when enabled; very brief events can still be missed.",
             "OCR and speech recognition can make mistakes; verify important names and URLs against the source.",
             "No network access or video downloading is performed by this utility.",
         ],
@@ -161,14 +200,16 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("video-analysis"))
     parser.add_argument("--interval", type=float, default=2.0, help="Seconds between sampled frames")
     parser.add_argument("--max-frames", type=int, default=180)
+    parser.add_argument("--scene-threshold", type=float, default=0.35, help="Scene-change sensitivity (0.05-0.95); use 0 to disable")
     parser.add_argument("--no-ocr", action="store_true")
     parser.add_argument("--transcribe", action="store_true", help="Use optional faster-whisper model")
     parser.add_argument("--model", default="small")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args()
     try:
+        scene_times = detect_scene_times(args.video, args.scene_threshold, args.max_frames) if args.scene_threshold > 0 else []
         report = inspect(args.video, args.output, args.interval, args.max_frames,
-                         not args.no_ocr, args.transcribe, args.model, args.device)
+                         not args.no_ocr, args.transcribe, args.model, args.device, scene_times)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"Media inspection failed: {exc}", file=sys.stderr)
         return 2
