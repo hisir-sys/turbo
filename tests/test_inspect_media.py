@@ -1,5 +1,6 @@
 import importlib.util
 import shutil
+import sys
 import subprocess
 import tempfile
 import unittest
