@@ -181,6 +181,18 @@ def render_html_report(report: dict, report_dir: Path) -> str:
         + '</strong> ' + esc(detail) + '</li>'
         for seconds, kind, detail in _timeline(report)
     ) or "<li>No timestamped evidence available.</li>"
+    references = source.get("extracted_references") or {}
+    links_html = []
+    for item in references.get("links", []):
+        url = str(item.get("url") or "")
+        safe_link = '<a rel="noreferrer noopener" href="' + esc(url) + '">' + esc(url) + '</a>' if url.startswith(("https://", "http://")) else esc(url)
+        links_html.append('<li>' + safe_link + ' — ' + esc(item.get("context") or "") + ' <small>' + esc(item.get("source_type") or "source unknown") + ' · ' + esc(timestamp(item.get("timestamp_seconds"))) + '</small></li>')
+    links_html = "".join(links_html) or "<li>No links found.</li>"
+    hashtags_html = "".join('<li>' + esc(value) + '</li>' for value in references.get("hashtags", [])) or "<li>No hashtags found.</li>"
+    mentions_html = "".join('<li>' + esc(value) + '</li>' for value in references.get("account_mentions", [])) or "<li>No account mentions found.</li>"
+    actions = source.get("commands_and_calls_to_action") or source.get("claims_and_ctas") or []
+    actions_html = "".join('<li>' + esc(item.get("summary") or item.get("text") or item) + ((' · ' + esc(timestamp(item.get("timestamp_seconds")))) if isinstance(item, dict) and item.get("timestamp_seconds") is not None else '') + '</li>' for item in actions) or "<li>No separately classified calls to action.</li>"
+    comments_html = "".join('<li><strong>' + esc(item.get("author_handle") or "Public commenter") + ':</strong> ' + esc(item.get("text_summary") or item.get("summary") or "Comment summary unavailable") + '</li>' for item in source.get("public_comments", [])) or "<li>No public comments supplied.</li>"
     audio = media.get("audio") or {}
     audio_html = ""
     if audio.get("file"):
@@ -211,7 +223,7 @@ figcaption{font-size:.85rem;color:GrayText;margin-top:6px}audio{width:100%}
 <section><h2>Evidence timeline</h2><ul>""" + timeline_html + """</ul></section>
 <section><h2>Frame gallery</h2><div class="gallery">""" + "".join(cards) + """</div></section>
 <section><h2>Speech transcript</h2><ul>""" + transcript_html + """</ul></section>
-<section><h2>On-screen text</h2><ul>""" + ocr_html + """</ul></section>
+<section><h2>On-screen text</h2><ul>""" + ocr_html + """</ul></section>\n<section><h2>Extracted links</h2><ul>""" + links_html + """</ul></section>\n<section><h2>Hashtags</h2><ul>""" + hashtags_html + """</ul></section>\n<section><h2>Account mentions</h2><ul>""" + mentions_html + """</ul></section>\n<section><h2>Commands and calls to action</h2><ul>""" + actions_html + """</ul></section>\n<section><h2>Public comments</h2><ul>""" + comments_html + """</ul></section>
 """ + audio_html + """
 <footer><p>Machine-generated OCR and transcription may contain errors. Verify important findings against the source.</p></footer>
 </body></html>

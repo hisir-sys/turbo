@@ -77,7 +77,7 @@ class MarkdownReportTests(unittest.TestCase):
         self.assertIn("&lt;img onerror=bad&gt;", output)
         self.assertIn("inspection/frame-0001.jpg", output)
         self.assertIn("controls", output)
-        self.assertIn("Evidence timeline", output)
+        self.assertIn("Evidence timeline", output)\n        self.assertIn("Extracted links", output)\n        self.assertIn("https://example.com", output)\n        self.assertIn("Extracted audio", output)
 
 
 if __name__ == "__main__":
