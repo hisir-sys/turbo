@@ -62,7 +62,8 @@ class FrameSamplingTests(unittest.TestCase):
             self.assertGreaterEqual(len(report["frames"]), 1)
             self.assertIsNotNone(report["audio"])
             self.assertTrue((root / "out" / "media-report.json").is_file())
-            self.assertTrue((root / "out" / "audio-16khz-mono.wav").is_file())\n            self.assertTrue((root / "out" / "evidence-manifest.json").is_file())
+            self.assertTrue((root / "out" / "audio-16khz-mono.wav").is_file())
+            self.assertTrue((root / "out" / "evidence-manifest.json").is_file())
 
 
 if __name__ == "__main__":
