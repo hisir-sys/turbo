@@ -14,7 +14,8 @@ import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path\nfrom evidence_manifest import write_manifest
+from pathlib import Path
+from evidence_manifest import write_manifest
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess:

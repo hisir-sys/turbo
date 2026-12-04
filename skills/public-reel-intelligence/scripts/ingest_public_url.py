@@ -124,7 +124,8 @@ def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path
         validate_downloaded_video(prepared)
     except RuntimeError:
         prepared.unlink(missing_ok=True)
-        raise\n    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
+        raise
+    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
     return prepared, info, sidecars
 
 

@@ -55,7 +55,8 @@ def build_manifest(root: Path, additional_files=()) -> dict:
         if path.name == MANIFEST_NAME:
             continue
         rows.append({
-            "path": _display_path(path, root),\n            "external": not path.resolve().is_relative_to(root.resolve()),
+            "path": _display_path(path, root),
+            "external": not path.resolve().is_relative_to(root.resolve()),
             "kind": evidence_kind(path),
             "size_bytes": path.stat().st_size,
             "sha256": sha256_file(path),

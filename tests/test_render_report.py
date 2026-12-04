@@ -84,7 +84,10 @@ class MarkdownReportTests(unittest.TestCase):
         self.assertIn("Evidence timeline", output)
         self.assertIn("javascript:alert(1)", output)
         self.assertNotIn('href="javascript:alert(1)"', output)
-        self.assertNotIn("<script>bad</script>", output)\n        self.assertIn("Extracted links", output)\n        self.assertIn("https://example.com", output)\n        self.assertIn("Extracted audio", output)
+        self.assertNotIn("<script>bad</script>", output)
+        self.assertIn("Extracted links", output)
+        self.assertIn("https://example.com", output)
+        self.assertIn("Extracted audio", output)
 
 
 if __name__ == "__main__":
