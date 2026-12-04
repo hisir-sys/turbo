@@ -50,6 +50,17 @@ def validate_public_url(value: str) -> str:
         raise ValueError("Malformed video URL.") from exc
 
 
+def validate_downloaded_video(path: Path) -> int:
+    if not path.is_file():
+        raise RuntimeError("The platform did not produce a local video file.")
+    size = path.stat().st_size
+    if size <= 0:
+        raise RuntimeError("The downloaded media file is empty.")
+    if size > MAX_FILESIZE_BYTES:
+        raise RuntimeError(f"Downloaded media exceeds the {MAX_FILESIZE_BYTES // (1024 * 1024)} MB file-size limit.")
+    return size
+
+
 def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path]]:
     try:
         import yt_dlp
@@ -106,7 +117,7 @@ def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path
                 if not possible:
                     raise RuntimeError("Download finished without a recognizable video file.")
                 prepared = max(possible, key=lambda p: p.stat().st_size)
-    actual_size = prepared.stat().st_size\n    if actual_size <= 0:\n        raise RuntimeError("The downloaded media file is empty.")\n    if actual_size > MAX_FILESIZE_BYTES:\n        prepared.unlink(missing_ok=True)\n        raise RuntimeError(f"Downloaded media exceeds the {MAX_FILESIZE_BYTES // (1024 * 1024)} MB file-size limit.")\n    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
+    try:\n        validate_downloaded_video(prepared)\n    except RuntimeError:\n        prepared.unlink(missing_ok=True)\n        raise\n    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
     return prepared, info, sidecars
 
 

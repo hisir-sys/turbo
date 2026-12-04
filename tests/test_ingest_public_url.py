@@ -30,11 +30,27 @@ class PublicURLValidationTests(unittest.TestCase):
             "https://example.com/reel/1", "file:///tmp/video.mp4",
             "javascript:alert(1)", "https://youtube.com.evil.example/shorts/abc",
             "https://user:pass@youtube.com/shorts/abc", "https://youtube.com:8443/shorts/abc",
-            "https://youtube.com/",
+            "https://youtube.com/", "https://youtube.com/shorts/a b", "https://youtube.com/shorts/a\\n",
         ):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
                     module.validate_public_url(url)
+
+    def test_download_size_guard_rejects_empty_and_oversized_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "video.mp4"
+            path.write_bytes(b"")
+            with self.assertRaises(RuntimeError):
+                module.validate_downloaded_video(path)
+            path.write_bytes(b"123456789")
+            original = module.MAX_FILESIZE_BYTES
+            try:
+                module.MAX_FILESIZE_BYTES = 8
+                with self.assertRaises(RuntimeError):
+                    module.validate_downloaded_video(path)
+            finally:
+                module.MAX_FILESIZE_BYTES = original
+            self.assertEqual(module.validate_downloaded_video(path), 9)
 
     def test_combines_description_subtitle_and_transcript_references(self):
         sources = [
