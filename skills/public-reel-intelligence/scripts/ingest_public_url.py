@@ -171,7 +171,7 @@ def main() -> int:
     parser.add_argument("--interval", type=float, default=1.5)
     parser.add_argument("--max-frames", type=int, default=240)
     parser.add_argument("--scene-threshold", type=float, default=0.35, help="Scene-change sensitivity (0.05-0.95); use 0 to disable")
-    parser.add_argument("--transcribe", action="store_true")
+    parser.add_argument("--transcribe", action="store_true")\n    parser.add_argument("--no-ocr", action="store_true", help="Skip Tesseract OCR to reduce processing time")
     parser.add_argument("--model", default="small")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args()
@@ -182,7 +182,7 @@ def main() -> int:
         scene_times = detect_scene_times(video, args.scene_threshold, args.max_frames) if args.scene_threshold > 0 else []
         media_report = inspect(
             video, args.output / "inspection", args.interval, args.max_frames,
-            True, args.transcribe, args.model, args.device, scene_times,
+            not args.no_ocr, args.transcribe, args.model, args.device, scene_times,
         )
         reference_sources, references = collect_reference_sources(info, sidecars, media_report)
         metadata = {
@@ -205,7 +205,7 @@ def main() -> int:
                 "max_frames": args.max_frames,
                 "scene_threshold": args.scene_threshold,
                 "sampled_frame_count": len(media_report.get("frames") or []),
-                "scene_change_count": len(scene_times),
+                "scene_change_count": len(scene_times),\n                "ocr_enabled": not args.no_ocr,\n                "transcription_enabled": args.transcribe,
             },
             "download_limits": {
                 "max_duration_seconds": MAX_DURATION_SECONDS,
