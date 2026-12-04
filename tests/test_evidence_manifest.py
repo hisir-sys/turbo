@@ -36,6 +36,23 @@ class EvidenceManifestTests(unittest.TestCase):
             self.assertEqual(payload["files"][0]["path"], "report.md")
             self.assertFalse(any(row["path"] == target.name for row in payload["files"]))
 
+    def test_verifier_detects_tampering_and_skips_external_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "out"
+            root.mkdir()
+            item = root / "frame.jpg"
+            item.write_bytes(b"original")
+            outside = Path(temp) / "source.mp4"
+            outside.write_bytes(b"source")
+            module.write_manifest(root, [outside])
+            self.assertTrue(module.verify_manifest(root)["ok"])
+            item.write_bytes(b"changed")
+            result = module.verify_manifest(root)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["checked"], 1)
+            self.assertEqual(result["skipped_external"], 1)
+            self.assertEqual(result["failures"][0]["reason"], "size mismatch")
+
     def test_external_input_files_are_referenced_without_absolute_paths(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "output"
