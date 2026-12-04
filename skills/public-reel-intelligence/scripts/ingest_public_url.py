@@ -229,10 +229,14 @@ def main() -> int:
             json.dumps({"source": metadata, "inspection": media_report}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        combined_report = {"source": metadata, "inspection": media_report}\n        (args.output / "report.md").write_text(render_markdown_report(combined_report), encoding="utf-8")\n        (args.output / "report.html").write_text(render_html_report(combined_report, args.output), encoding="utf-8")\n        manifest_path = write_manifest(args.output)
+        combined_report = {"source": metadata, "inspection": media_report}
+        (args.output / "report.md").write_text(render_markdown_report(combined_report), encoding="utf-8")
+        (args.output / "report.html").write_text(render_html_report(combined_report, args.output), encoding="utf-8")
+        manifest_path = write_manifest(args.output)
         print(json.dumps({
             "status": "complete",
-            "output": str(args.output.resolve()),\n            "evidence_manifest": str(manifest_path),
+            "output": str(args.output.resolve()),
+            "evidence_manifest": str(manifest_path),
             "title": metadata["title"],
             "frames": len(media_report["frames"]),
             "audio_extracted": media_report["audio"] is not None,
