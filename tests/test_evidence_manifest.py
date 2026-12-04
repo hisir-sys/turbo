@@ -1,0 +1,51 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+FILE = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts" / "evidence_manifest.py"
+spec = importlib.util.spec_from_file_location("evidence_manifest", FILE)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+class EvidenceManifestTests(unittest.TestCase):
+    def test_manifest_hashes_frames_audio_and_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "frames").mkdir()
+            (root / "frames" / "frame-0001-000.000s.jpg").write_bytes(b"frame-bytes")
+            (root / "audio.wav").write_bytes(b"audio-bytes")
+            (root / "source-metadata.json").write_text("{}", encoding="utf-8")
+            manifest = module.build_manifest(root)
+            self.assertEqual(manifest["algorithm"], "sha256")
+            self.assertEqual(manifest["file_count"], 3)
+            self.assertEqual(manifest["total_bytes"], 10 + 11 + 2)
+            kinds = {row["kind"] for row in manifest["files"]}
+            self.assertEqual(kinds, {"video_frame", "audio", "report_or_metadata"})
+            self.assertTrue(all(len(row["sha256"]) == 64 for row in manifest["files"]))
+
+    def test_write_manifest_is_machine_readable_and_excludes_itself(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "report.md").write_text("# report", encoding="utf-8")
+            target = module.write_manifest(root)
+            payload = json.loads(target.read_text(encoding="utf-8"))
+            self.assertEqual(payload["file_count"], 1)
+            self.assertEqual(payload["files"][0]["path"], "report.md")
+            self.assertFalse(any(row["path"] == target.name for row in payload["files"]))
+
+    def test_external_input_files_are_referenced_without_absolute_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "output"
+            source = Path(temp) / "private-source.mp4"
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(b"video")
+            manifest = module.build_manifest(root, [source])
+            self.assertEqual(manifest["files"][0]["path"], "external/private-source.mp4")
+            self.assertNotIn(str(Path(temp)), manifest["files"][0]["path"])
+
+
+if __name__ == "__main__":
+    unittest.main()
