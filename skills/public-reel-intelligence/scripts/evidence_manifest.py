@@ -55,7 +55,7 @@ def build_manifest(root: Path, additional_files=()) -> dict:
         if path.name == MANIFEST_NAME:
             continue
         rows.append({
-            "path": _display_path(path, root),
+            "path": _display_path(path, root),\n            "external": not path.resolve().is_relative_to(root.resolve()),
             "kind": evidence_kind(path),
             "size_bytes": path.stat().st_size,
             "sha256": sha256_file(path),
@@ -79,10 +79,40 @@ def write_manifest(root: Path, additional_files=()) -> Path:
     return target
 
 
+def verify_manifest(root: Path) -> dict:
+    root = root.resolve()
+    manifest_path = root / MANIFEST_NAME
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    failures, checked, skipped = [], 0, 0
+    for row in payload.get("files", []):
+        if row.get("external"):
+            skipped += 1
+            continue
+        relative = Path(row.get("path", ""))
+        candidate = (root / relative).resolve()
+        if relative.is_absolute() or root not in candidate.parents:
+            failures.append({"path": row.get("path"), "reason": "unsafe manifest path"})
+            continue
+        if not candidate.is_file() or candidate.is_symlink():
+            failures.append({"path": row.get("path"), "reason": "file missing"})
+            continue
+        checked += 1
+        if candidate.stat().st_size != row.get("size_bytes"):
+            failures.append({"path": row.get("path"), "reason": "size mismatch"})
+        elif sha256_file(candidate) != row.get("sha256"):
+            failures.append({"path": row.get("path"), "reason": "SHA-256 mismatch"})
+    return {"ok": not failures, "checked": checked, "skipped_external": skipped, "failures": failures}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--verify", action="store_true", help="Verify existing manifest hashes instead of writing a new one")
     args = parser.parse_args()
+    if args.verify:
+        result = verify_manifest(args.directory)
+        print(json.dumps(result, indent=2))
+        return 0 if result["ok"] else 1
     target = write_manifest(args.directory)
     print(target)
     return 0
