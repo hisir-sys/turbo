@@ -12,6 +12,12 @@ spec.loader.exec_module(module)
 
 
 class PublicURLValidationTests(unittest.TestCase):
+    def test_cli_exposes_optional_ocr_and_scene_sampling_controls(self):
+        result = subprocess.run([sys.executable, str(FILE), "--help"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--no-ocr", result.stdout)
+        self.assertIn("--scene-threshold", result.stdout)
+
     def test_supported_public_video_hosts(self):
         for url in (
             "https://www.youtube.com/shorts/abc123",
