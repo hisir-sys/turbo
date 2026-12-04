@@ -31,7 +31,7 @@ MAX_FILESIZE_BYTES = 250 * 1024 * 1024
 def validate_public_url(value: str) -> str:
     """Accept only HTTP(S) URLs on explicitly supported public video domains."""
     try:
-        parsed = urlsplit(value.strip())
+        raw = value.strip()\n        if not raw or any(character.isspace() or ord(character) < 32 for character in raw):\n            raise ValueError("The URL must not contain whitespace or control characters.")\n        parsed = urlsplit(raw)
         host = (parsed.hostname or "").lower().rstrip(".")
         if parsed.scheme.lower() not in {"http", "https"}:
             raise ValueError("Only HTTP(S) public video URLs are accepted.")
@@ -106,7 +106,7 @@ def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path
                 if not possible:
                     raise RuntimeError("Download finished without a recognizable video file.")
                 prepared = max(possible, key=lambda p: p.stat().st_size)
-    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
+    actual_size = prepared.stat().st_size\n    if actual_size <= 0:\n        raise RuntimeError("The downloaded media file is empty.")\n    if actual_size > MAX_FILESIZE_BYTES:\n        prepared.unlink(missing_ok=True)\n        raise RuntimeError(f"Downloaded media exceeds the {MAX_FILESIZE_BYTES // (1024 * 1024)} MB file-size limit.")\n    sidecars = sorted(p for p in output.glob(media_id + ".*") if p != prepared and p.is_file())
     return prepared, info, sidecars
 
 
