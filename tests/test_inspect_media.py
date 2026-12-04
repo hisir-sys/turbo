@@ -12,6 +12,18 @@ spec.loader.exec_module(media)
 
 
 class FrameSamplingTests(unittest.TestCase):
+    def test_rejects_audio_only_or_invalid_video_metadata(self):
+        with self.assertRaises(ValueError):
+            media.validate_video_metadata({"video": {}, "duration_seconds": 10})
+        with self.assertRaises(ValueError):
+            media.validate_video_metadata({"video": {"width": 0, "height": 720}, "duration_seconds": 10})
+        with self.assertRaises(ValueError):
+            media.validate_video_metadata({"video": {"width": 720, "height": 1280}, "duration_seconds": float("nan")})
+
+    def test_accepts_valid_video_metadata(self):
+        value = {"video": {"width": 720, "height": 1280}, "duration_seconds": 9.5}
+        self.assertIs(media.validate_video_metadata(value), value)
+
     def test_samples_cover_clip_without_exceeding_limit(self):
         self.assertEqual(media.sample_times(10.0, 2.0, 20), [0.0, 2.0, 4.0, 6.0, 8.0])
 

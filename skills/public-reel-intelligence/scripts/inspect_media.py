@@ -41,6 +41,19 @@ def probe_media(source: Path) -> dict:
     }
 
 
+def validate_video_metadata(metadata: dict) -> dict:
+    video = metadata.get("video") or {}
+    if not video:
+        raise ValueError("The supplied file does not contain a video stream.")
+    width, height = video.get("width"), video.get("height")
+    if not isinstance(width, int) or not isinstance(height, int) or width <= 0 or height <= 0:
+        raise ValueError("The video stream has invalid frame dimensions.")
+    duration = metadata.get("duration_seconds")
+    if not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+        raise ValueError("The video stream has an invalid or unknown duration.")
+    return metadata
+
+
 def sample_times(duration: float, interval: float, maximum: int) -> list[float]:
     if not math.isfinite(duration) or duration <= 0:
         return []
