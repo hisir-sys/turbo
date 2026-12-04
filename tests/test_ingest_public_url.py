@@ -30,7 +30,7 @@ class PublicURLValidationTests(unittest.TestCase):
             "https://example.com/reel/1", "file:///tmp/video.mp4",
             "javascript:alert(1)", "https://youtube.com.evil.example/shorts/abc",
             "https://user:pass@youtube.com/shorts/abc", "https://youtube.com:8443/shorts/abc",
-            "https://youtube.com/", "https://youtube.com/shorts/a b", "https://youtube.com/shorts/a\\n",
+            "https://youtube.com/", "https://youtube.com/shorts/a b", "https://youtube.com/shorts/a\n",
         ):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
