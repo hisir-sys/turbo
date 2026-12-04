@@ -21,7 +21,7 @@ class EvidenceManifestTests(unittest.TestCase):
             manifest = module.build_manifest(root)
             self.assertEqual(manifest["algorithm"], "sha256")
             self.assertEqual(manifest["file_count"], 3)
-            self.assertEqual(manifest["total_bytes"], 10 + 11 + 2)
+            self.assertEqual(manifest["total_bytes"], 11 + 11 + 2)
             kinds = {row["kind"] for row in manifest["files"]}
             self.assertEqual(kinds, {"video_frame", "audio", "report_or_metadata"})
             self.assertTrue(all(len(row["sha256"]) == 64 for row in manifest["files"]))

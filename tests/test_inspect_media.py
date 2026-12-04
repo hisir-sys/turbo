@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 FILE = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts" / "inspect_media.py"
-spec = importlib.util.spec_from_file_location("inspect_media", FILE)
+sys.path.insert(0, str(FILE.parent))\nspec = importlib.util.spec_from_file_location("inspect_media", FILE)
 media = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(media)
 
@@ -48,7 +48,7 @@ class FrameSamplingTests(unittest.TestCase):
             self.assertGreaterEqual(len(report["frames"]), 1)
             self.assertIsNotNone(report["audio"])
             self.assertTrue((root / "out" / "media-report.json").is_file())
-            self.assertTrue((root / "out" / "audio-16khz-mono.wav").is_file())
+            self.assertTrue((root / "out" / "audio-16khz-mono.wav").is_file())\n            self.assertTrue((root / "out" / "evidence-manifest.json").is_file())
 
 
 if __name__ == "__main__":

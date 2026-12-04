@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 
 from inspect_media import inspect, detect_scene_times
 from extract_references import extract as extract_references, segments as parse_caption_segments
-from render_report import render_markdown_report
+from render_report import render_markdown_report, render_html_report
+from evidence_manifest import write_manifest
 
 ALLOWED_HOSTS = {
     "youtube.com", "youtu.be", "youtube-nocookie.com",
@@ -195,10 +196,10 @@ def main() -> int:
             json.dumps({"source": metadata, "inspection": media_report}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        (args.output / "report.md").write_text(render_markdown_report({"source": metadata, "inspection": media_report}), encoding="utf-8")
+        combined_report = {"source": metadata, "inspection": media_report}\n        (args.output / "report.md").write_text(render_markdown_report(combined_report), encoding="utf-8")\n        (args.output / "report.html").write_text(render_html_report(combined_report, args.output), encoding="utf-8")\n        manifest_path = write_manifest(args.output)
         print(json.dumps({
             "status": "complete",
-            "output": str(args.output.resolve()),
+            "output": str(args.output.resolve()),\n            "evidence_manifest": str(manifest_path),
             "title": metadata["title"],
             "frames": len(media_report["frames"]),
             "audio_extracted": media_report["audio"] is not None,
