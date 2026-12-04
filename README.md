@@ -15,7 +15,7 @@ Claude's available browsing and media tools determine what can actually be inspe
 
 ## Actual media inspection
 
-The URL-first pipeline uses yt-dlp for supported public video URLs, saves available subtitles and metadata, then samples real frames, extracts the audio track, runs OCR on sampled frames when Tesseract is installed, and optionally transcribes speech with faster-whisper. It writes a JSON report plus timestamped frame files and audio. See [media inspection guide](skills/public-reel-intelligence/references/media-inspection.md). It supports public URL ingestion without cookies or sign-in; see the [URL ingestion guide](skills/public-reel-intelligence/references/url-ingestion.md) for supported hosts and limits. The local inspector remains available for user-provided media.
+The URL-first pipeline uses yt-dlp for supported public video URLs, saves available subtitles and metadata, then samples real frames, extracts the audio track, runs OCR on sampled frames when Tesseract is installed, and optionally transcribes speech with faster-whisper. It writes JSON and HTML/Markdown dossiers, timestamped frame files, audio, and a SHA-256 evidence manifest that can detect missing or modified outputs. See [media inspection guide](skills/public-reel-intelligence/references/media-inspection.md). It supports public URL ingestion without cookies or sign-in; see the [URL ingestion guide](skills/public-reel-intelligence/references/url-ingestion.md) for supported hosts and limits. The local inspector remains available for user-provided media.
 
 ## What it extracts
 

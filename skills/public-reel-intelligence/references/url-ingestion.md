@@ -21,7 +21,7 @@ python -m pip install -r requirements-ingest.txt
 python scripts/ingest_public_url.py "https://www.youtube.com/shorts/VIDEO_ID" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --transcribe
 ```
 
-The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames at regular intervals and detected scene changes, runs OCR, and optionally transcribes speech. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, and a combined JSON report. It also generates `report.md` and a standalone `report.html` dossier with a unified timestamped evidence timeline, local frame previews, OCR/transcript sections, and an audio player when available.
+The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames at regular intervals and detected scene changes, runs OCR, and optionally transcribes speech. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, a combined JSON report, a readable Markdown dossier, a standalone HTML dossier, and `evidence-manifest.json` containing SHA-256 hashes and file sizes for the generated evidence. The manifest can be checked later with `python scripts/evidence_manifest.py ./reel-analysis --verify`.
 
 ## Access and resource limits
 
@@ -33,3 +33,8 @@ The tool downloads the publicly available video, available subtitle files, descr
 - If the platform does not expose a public media stream, the downloader reports the failure; do not try cookie or login workarounds.
 - Platform availability and yt-dlp extractor support change over time.
 - Downloaded media is saved locally; users are responsible for complying with applicable law, platform terms, and rights.
+
+
+## Evidence integrity
+
+The evidence manifest inventories the video, subtitle sidecars, sampled frames, extracted audio, and generated reports. It records SHA-256 digests, byte sizes, MIME guesses, and evidence categories. External input files are marked as external rather than exposing their absolute filesystem paths. Run the `--verify` command to detect missing or changed local artifacts.
