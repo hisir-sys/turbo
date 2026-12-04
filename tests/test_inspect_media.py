@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 FILE = Path(__file__).parents[1] / "skills" / "public-reel-intelligence" / "scripts" / "inspect_media.py"
-sys.path.insert(0, str(FILE.parent))\nspec = importlib.util.spec_from_file_location("inspect_media", FILE)
+sys.path.insert(0, str(FILE.parent))
+spec = importlib.util.spec_from_file_location("inspect_media", FILE)
 media = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(media)
 
