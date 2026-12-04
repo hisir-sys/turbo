@@ -174,7 +174,7 @@ def inspect(source: Path, output: Path, interval: float, maximum: int,
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         raise RuntimeError("ffmpeg and ffprobe must both be installed and available on PATH")
     output.mkdir(parents=True, exist_ok=True)
-    metadata = probe_media(source)
+    metadata = validate_video_metadata(probe_media(source))
     frames = extract_frames(source, output / "frames", combine_frame_times(metadata["duration_seconds"], interval, maximum, scene_times))
     audio_path = output / "audio-16khz-mono.wav"
     audio = extract_audio(source, audio_path) if metadata["audio"] else None
