@@ -199,7 +199,7 @@ def main() -> int:
             "like_count": info.get("like_count"),
             "comment_count": info.get("comment_count"),
             "platform_tags": info.get("tags") or [],
-            "categories": info.get("categories") or [],
+            "categories": info.get("categories") or [],\n            "frame_sampling": {\n                "interval_seconds": args.interval,\n                "max_frames": args.max_frames,\n                "scene_threshold": args.scene_threshold,\n                "sampled_frame_count": len(media_report.get("frames") or []),\n                "scene_change_count": len(scene_times),\n            },\n            "download_limits": {\n                "max_duration_seconds": MAX_DURATION_SECONDS,\n                "max_file_size_bytes": MAX_FILESIZE_BYTES,\n                "cookies_or_browser_session_used": False,\n            },
             "media_file": str(video),
             "sidecar_files": [str(p) for p in sidecars],
             "reference_sources": reference_sources,
