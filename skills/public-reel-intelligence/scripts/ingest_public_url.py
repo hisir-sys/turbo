@@ -31,8 +31,10 @@ MAX_FILESIZE_BYTES = 250 * 1024 * 1024
 def validate_public_url(value: str) -> str:
     """Accept only HTTP(S) URLs on explicitly supported public video domains."""
     try:
+        if any(ord(character) < 32 for character in value):
+            raise ValueError("The URL must not contain control characters.")
         raw = value.strip()
-        if not raw or any(character.isspace() or ord(character) < 32 for character in raw):
+        if not raw or any(character.isspace() for character in raw):
             raise ValueError("The URL must not contain whitespace or control characters.")
         parsed = urlsplit(raw)
         host = (parsed.hostname or "").lower().rstrip(".")
