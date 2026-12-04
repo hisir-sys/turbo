@@ -66,7 +66,8 @@ def render_markdown_report(report: dict) -> str:
         "- **Resolution:** " + str(metadata.get("video", {}).get("width", "?")) + " × " + str(metadata.get("video", {}).get("height", "?")),
         "- **Frames sampled:** " + str(len(media.get("frames") or [])),
         "- **Audio extracted:** " + ("Yes" if media.get("audio") else "No audio stream"),
-        "- **Transcript status:** " + str(transcript.get("status") or "unavailable"),\n        "- **Frame sampling:** " + str(source.get("frame_sampling", {}).get("sampled_frame_count", len(media.get("frames") or []))) + " frames; interval " + str(source.get("frame_sampling", {}).get("interval_seconds", "not recorded")) + " seconds; scene changes " + str(source.get("frame_sampling", {}).get("scene_change_count", len(media.get("scene_change_timestamps_seconds") or []))),
+        "- **Transcript status:** " + str(transcript.get("status") or "unavailable"),
+        "- **Frame sampling:** " + str(source.get("frame_sampling", {}).get("sampled_frame_count", len(media.get("frames") or []))) + " frames; interval " + str(source.get("frame_sampling", {}).get("interval_seconds", "not recorded")) + " seconds; scene changes " + str(source.get("frame_sampling", {}).get("scene_change_count", len(media.get("scene_change_timestamps_seconds") or []))),
         "- **Detected language:** " + str(transcript.get("language") or "Not available"),
         "", "## Extracted links", "",
     ]
