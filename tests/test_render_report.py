@@ -62,7 +62,11 @@ class MarkdownReportTests(unittest.TestCase):
     def test_html_report_escapes_source_text_and_links_local_frames(self):
         report = {
             "source": {"title": "<script>alert(1)</script>", "platform": "Video", "creator": "A&B",
-                       "original_url": "https://example.com"},
+                       "original_url": "https://example.com",
+                       "extracted_references": {"links": [
+                           {"url": "javascript:alert(1)", "context": "<script>bad</script>"},
+                           {"url": "https://example.org/?q=\"><script>", "context": "safe URL"}
+                       ]}},
             "inspection": {
                 "metadata": {"video": {"width": 720, "height": 1280}},
                 "frames": [{"timestamp_seconds": 8, "file": "/tmp/inspection/frame-0001.jpg"}],
@@ -77,7 +81,10 @@ class MarkdownReportTests(unittest.TestCase):
         self.assertIn("&lt;img onerror=bad&gt;", output)
         self.assertIn("inspection/frame-0001.jpg", output)
         self.assertIn("controls", output)
-        self.assertIn("Evidence timeline", output)\n        self.assertIn("Extracted links", output)\n        self.assertIn("https://example.com", output)\n        self.assertIn("Extracted audio", output)
+        self.assertIn("Evidence timeline", output)
+        self.assertIn("javascript:alert(1)", output)
+        self.assertNotIn('href="javascript:alert(1)"', output)
+        self.assertNotIn("<script>bad</script>", output)\n        self.assertIn("Extracted links", output)\n        self.assertIn("https://example.com", output)\n        self.assertIn("Extracted audio", output)
 
 
 if __name__ == "__main__":

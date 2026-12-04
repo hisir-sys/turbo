@@ -24,6 +24,7 @@ class SkillPackageTests(unittest.TestCase):
             self.assertIn("public-reel-intelligence/references/report-schema.md", names)
             self.assertIn("public-reel-intelligence/scripts/ingest_public_url.py", names)
             self.assertIn("public-reel-intelligence/scripts/inspect_media.py", names)
+            self.assertIn("public-reel-intelligence/scripts/evidence_manifest.py", names)
             self.assertIn("public-reel-intelligence/requirements-ingest.txt", names)
         finally:
             output.unlink(missing_ok=True)
