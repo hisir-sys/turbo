@@ -90,11 +90,15 @@ def verify_manifest(root: Path) -> dict:
             skipped += 1
             continue
         relative = Path(row.get("path", ""))
-        candidate = (root / relative).resolve()
-        if relative.is_absolute() or root not in candidate.parents:
+        candidate_path = root / relative
+        if relative.is_absolute() or candidate_path.is_symlink():
             failures.append({"path": row.get("path"), "reason": "unsafe manifest path"})
             continue
-        if not candidate.is_file() or candidate.is_symlink():
+        candidate = candidate_path.resolve()
+        if root not in candidate.parents:
+            failures.append({"path": row.get("path"), "reason": "unsafe manifest path"})
+            continue
+        if not candidate.is_file():
             failures.append({"path": row.get("path"), "reason": "file missing"})
             continue
         checked += 1

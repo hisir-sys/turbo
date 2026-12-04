@@ -53,6 +53,24 @@ class EvidenceManifestTests(unittest.TestCase):
             self.assertEqual(result["skipped_external"], 1)
             self.assertEqual(result["failures"][0]["reason"], "size mismatch")
 
+    def test_verifier_rejects_manifest_path_traversal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "out"
+            root.mkdir()
+            outside = Path(temp) / "outside.txt"
+            outside.write_text("outside", encoding="utf-8")
+            payload = {
+                "files": [{
+                    "path": "../outside.txt", "external": False,
+                    "size_bytes": outside.stat().st_size,
+                    "sha256": module.sha256_file(outside),
+                }]
+            }
+            (root / module.MANIFEST_NAME).write_text(json.dumps(payload), encoding="utf-8")
+            result = module.verify_manifest(root)
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["failures"][0]["reason"], "unsafe manifest path")
+
     def test_external_input_files_are_referenced_without_absolute_paths(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "output"
