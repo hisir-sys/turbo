@@ -39,6 +39,26 @@ class MarkdownReportTests(unittest.TestCase):
                          "Source inventory", "subtitle"):
             self.assertIn(expected, output)
 
+    def test_timestamped_reference_objects_render_without_type_errors(self):
+        report = {
+            "source": {
+                "extracted_references": {
+                    "links": [{"raw_url": "www.example.org", "normalized_url": "https://example.org", "context": "visit"}],
+                    "hashtags": [{"value": "#Launch", "timestamp_seconds": 2}],
+                    "account_mentions": [{"value": "@Creator", "timestamp_seconds": 3}],
+                }
+            },
+            "inspection": {"transcript": {"segments": []}, "frames": [], "on_screen_text": []},
+        }
+        markdown = render_markdown_report(report)
+        self.assertIn("https://example.org", markdown)
+        self.assertIn("#Launch", markdown)
+        self.assertIn("@Creator", markdown)
+        html = render_html_report(report, Path("/tmp/report"))
+        self.assertIn('href="https://example.org"', html)
+        self.assertIn("#Launch", html)
+        self.assertIn("@Creator", html)
+
     def test_timestamp_formats_hours_and_minutes(self):
         self.assertEqual(timestamp(4), "00:04")
         self.assertEqual(timestamp(3672), "01:01:12")
