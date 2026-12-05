@@ -6,6 +6,17 @@ The skill includes a URL-first workflow using `scripts/ingest_public_url.py`. It
 
 YouTube / Shorts, Instagram public Reels, TikTok public videos, Facebook public Reels, fb.watch, Vimeo, and Dailymotion. Actual extractor support varies by platform and may change.
 
+## Preflight diagnostics
+
+Run the setup checker before attempting an ingestion:
+
+```bash
+python scripts/check_setup.py
+python scripts/check_setup.py --json
+```
+
+The checker is local-only and does not contact video platforms. Python, yt-dlp, FFmpeg, and FFprobe are required. Tesseract OCR and faster-whisper transcription are optional; use `--require-transcription` when transcription is a required output.
+
 ## Install dependencies
 
 ```bash
@@ -18,10 +29,10 @@ python -m pip install -r requirements-ingest.txt
 ## Analyze a public video URL
 
 ```bash
-python scripts/ingest_public_url.py "https://www.youtube.com/shorts/VIDEO_ID" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --transcribe
+python scripts/ingest_public_url.py "https://www.youtube.com/shorts/VIDEO_ID" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --subtitle-langs en,hi --transcribe
 ```
 
-The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames at regular intervals and detected scene changes, runs OCR, and optionally transcribes speech. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, a combined JSON report, a readable Markdown dossier, a standalone HTML dossier, and `evidence-manifest.json` containing SHA-256 hashes and file sizes for the generated evidence. The manifest can be checked later with `python scripts/evidence_manifest.py ./reel-analysis --verify`.
+The tool downloads the publicly available video, available subtitle files, description and metadata, extracts audio, samples frames at regular intervals and detected scene changes, runs OCR, and optionally transcribes speech. Subtitle language patterns default to `en.*`; pass `--subtitle-langs en,hi` for selected languages or `--subtitle-langs all` to request all available tracks. Unknown duration metadata is allowed through extraction, then the downloaded file is checked against the 20-minute limit. Outputs include source metadata, sidecar subtitle files, extracted frames, audio, a combined JSON report, a readable Markdown dossier, a standalone HTML dossier, and `evidence-manifest.json` containing SHA-256 hashes and file sizes for the generated evidence. The manifest can be checked later with `python scripts/evidence_manifest.py ./reel-analysis --verify`.
 
 ## Access and resource limits
 
