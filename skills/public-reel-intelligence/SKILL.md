@@ -23,13 +23,21 @@ Turn a **publicly accessible video URL** into a careful, source-grounded intelli
 
 ### 1. Validate and classify the link
 
+Before downloading, run the local prerequisite check:
+
+```bash
+python scripts/check_setup.py
+```
+
+This checks Python, yt-dlp, FFmpeg, and FFprobe without contacting Instagram or attempting to access the supplied URL. Tesseract and faster-whisper are optional unless OCR or transcription is explicitly required. Use `--require-transcription` when transcription is a required deliverable. A setup check does not establish that a platform exposes a public media stream.
+
 When a Python environment with the bundled dependencies is available, run the URL-first ingestion helper for supported public video URLs:
 
 ```bash
 python scripts/ingest_public_url.py "PUBLIC_VIDEO_URL" --output ./reel-analysis --interval 1.5 --max-frames 240 --scene-threshold 0.35 --transcribe
 ```
 
-Install `requirements-ingest.txt`, FFmpeg, and FFprobe first. Tesseract enables OCR; `--transcribe` additionally requires `requirements-media.txt`. The helper accepts only allowlisted public video hosts, uses no cookies or browser sessions, and applies duration and file-size limits. Scene-aware sampling adds frames around detected visual transitions while respecting the frame cap. It writes `ingestion-report.json`, readable `report.md`, offline `report.html`, and a SHA-256 `evidence-manifest.json`. The manifest can be verified with `python scripts/evidence_manifest.py ./reel-analysis --verify`. The HTML report includes a timestamped evidence timeline, local frame previews, OCR, transcript, and an audio player when audio was extracted. It includes metadata, extracted references, OCR, transcript, and timestamped frame index. Read [references/url-ingestion.md](references/url-ingestion.md) for setup, supported hosts, outputs, and boundaries. If ingestion fails because the platform does not expose public media, continue with public page metadata/captions only and clearly mark the video stream unavailable. Never retry with credentials, cookies, or access-control workarounds.
+Install `requirements-ingest.txt`, FFmpeg, and FFprobe first. Tesseract enables OCR; `--transcribe` additionally requires `requirements-media.txt`. The helper accepts only allowlisted public video hosts, uses no cookies or browser sessions, and applies duration and file-size limits. By default it requests English subtitle tracks (`en.*`); use `--subtitle-langs en,hi` to request specific languages or `--subtitle-langs all` to request all available tracks. Missing duration metadata is not treated as proof that a video is too long; downloaded media is still checked against the duration and file-size limits. Scene-aware sampling adds frames around detected visual transitions while respecting the frame cap. It writes `ingestion-report.json`, readable `report.md`, offline `report.html`, and a SHA-256 `evidence-manifest.json`. The manifest can be verified with `python scripts/evidence_manifest.py ./reel-analysis --verify`. The HTML report includes a timestamped evidence timeline, local frame previews, OCR, transcript, and an audio player when audio was extracted. It includes metadata, extracted references, OCR, transcript, and timestamped frame index. Read [references/url-ingestion.md](references/url-ingestion.md) for setup, supported hosts, outputs, and boundaries. If ingestion fails because the platform does not expose public media, continue with public page metadata/captions only and clearly mark the video stream unavailable. Never retry with credentials, cookies, or access-control workarounds.
 
 
 
