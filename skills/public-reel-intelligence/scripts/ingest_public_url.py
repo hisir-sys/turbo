@@ -66,13 +66,14 @@ def validate_downloaded_video(path: Path) -> int:
     return size
 
 
-def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path]]:
+def download_public_video(url: str, output: Path, subtitle_languages: list[str] | None = None) -> tuple[Path, dict, list[Path]]:
     try:
         import yt_dlp
     except ImportError as exc:
         raise RuntimeError("Install URL-ingestion dependency: pip install -r requirements-ingest.txt") from exc
 
     output.mkdir(parents=True, exist_ok=True)
+    subtitle_languages = subtitle_languages or ["en.*"]
     options = {
         "outtmpl": str(output / "%(id)s.%(ext)s"),
         "format": "bestvideo*+bestaudio/best",
@@ -86,10 +87,9 @@ def download_public_video(url: str, output: Path) -> tuple[Path, dict, list[Path
         "cookiesfrombrowser": None,
         "ignoreerrors": False,
         "max_filesize": MAX_FILESIZE_BYTES,
-        "match_filter": yt_dlp.utils.match_filter_func(f"duration <= {MAX_DURATION_SECONDS}"),
         "writesubtitles": True,
         "writeautomaticsub": True,
-        "subtitleslangs": ["all"],
+        "subtitleslangs": subtitle_languages,
         "subtitlesformat": "vtt/best",
         "writedescription": True,
         "writeinfojson": True,
@@ -175,6 +175,7 @@ def main() -> int:
     parser.add_argument("--max-frames", type=int, default=240)
     parser.add_argument("--scene-threshold", type=float, default=0.35, help="Scene-change sensitivity (0.05-0.95); use 0 to disable")
     parser.add_argument("--transcribe", action="store_true")
+    parser.add_argument("--subtitle-langs", default="en.*", help="Comma-separated subtitle language patterns (default: en.*; use all to request every available language)")
     parser.add_argument("--no-ocr", action="store_true", help="Skip Tesseract OCR to reduce processing time")
     parser.add_argument("--model", default="small")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
@@ -182,7 +183,10 @@ def main() -> int:
 
     try:
         url = validate_public_url(args.url)
-        video, info, sidecars = download_public_video(url, args.output / "source")
+        subtitle_languages = [item.strip() for item in args.subtitle_langs.split(",") if item.strip()]
+        if not subtitle_languages:
+            raise ValueError("--subtitle-langs must contain at least one language pattern.")
+        video, info, sidecars = download_public_video(url, args.output / "source", subtitle_languages)
         scene_times = detect_scene_times(video, args.scene_threshold, args.max_frames) if args.scene_threshold > 0 else []
         media_report = inspect(
             video, args.output / "inspection", args.interval, args.max_frames,
