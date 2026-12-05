@@ -15,6 +15,23 @@ def timestamp(value):
     return f"{hours:02d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
 
 
+def _display_values(items) -> list[str]:
+    """Accept both legacy string references and timestamped extractor objects."""
+    values = []
+    for item in items or []:
+        if isinstance(item, dict):
+            value = item.get("value") or item.get("normalized_url") or item.get("raw_url") or item.get("url")
+        else:
+            value = item
+        if value is not None and str(value).strip():
+            values.append(str(value))
+    return values
+
+
+def _link_value(item: dict) -> str:
+    return str(item.get("normalized_url") or item.get("url") or item.get("raw_url") or "")
+
+
 def _timeline(report: dict) -> list[tuple[float, str, str]]:
     """Merge timestamped transcript, OCR, links, and frame evidence."""
     source = report.get("source", {})
@@ -37,7 +54,7 @@ def _timeline(report: dict) -> list[tuple[float, str, str]]:
     for item in references.get("links", []):
         value = item.get("timestamp_seconds")
         if value is not None:
-            rows.append((float(value), "Link", str(item.get("url") or "")))
+            rows.append((float(value), "Link", _link_value(item)))
     return sorted(rows, key=lambda row: (row[0], row[1]))
 
 
@@ -73,13 +90,13 @@ def render_markdown_report(report: dict) -> str:
     ]
     links = references.get("links", [])
     lines.extend([
-        "- " + str(item.get("url")) + " — " + str(item.get("context") or "") +
+        "- " + _link_value(item) + " — " + str(item.get("context") or "") +
         " (" + str(item.get("source_type") or "source unknown") + "; " +
         timestamp(item.get("timestamp_seconds")) + ")"
         for item in links
     ] or ["No links found in inspected sources."])
-    lines.extend(["", "## Hashtags", "", ", ".join(references.get("hashtags", [])) or "None found.",
-                  "", "## Account mentions", "", ", ".join(references.get("account_mentions", [])) or "None found.",
+    lines.extend(["", "## Hashtags", "", ", ".join(_display_values(references.get("hashtags", []))) or "None found.",
+                  "", "## Account mentions", "", ", ".join(_display_values(references.get("account_mentions", []))) or "None found.",
                   "", "## On-screen text (OCR)", ""])
     ocr = media.get("on_screen_text", [])
     lines.extend([
@@ -185,12 +202,12 @@ def render_html_report(report: dict, report_dir: Path) -> str:
     references = source.get("extracted_references") or {}
     links_html = []
     for item in references.get("links", []):
-        url = str(item.get("url") or "")
+        url = _link_value(item)
         safe_link = '<a rel="noreferrer noopener" href="' + esc(url) + '">' + esc(url) + '</a>' if url.startswith(("https://", "http://")) else esc(url)
         links_html.append('<li>' + safe_link + ' — ' + esc(item.get("context") or "") + ' <small>' + esc(item.get("source_type") or "source unknown") + ' · ' + esc(timestamp(item.get("timestamp_seconds"))) + '</small></li>')
     links_html = "".join(links_html) or "<li>No links found.</li>"
-    hashtags_html = "".join('<li>' + esc(value) + '</li>' for value in references.get("hashtags", [])) or "<li>No hashtags found.</li>"
-    mentions_html = "".join('<li>' + esc(value) + '</li>' for value in references.get("account_mentions", [])) or "<li>No account mentions found.</li>"
+    hashtags_html = "".join('<li>' + esc(value) + '</li>' for value in _display_values(references.get("hashtags", []))) or "<li>No hashtags found.</li>"
+    mentions_html = "".join('<li>' + esc(value) + '</li>' for value in _display_values(references.get("account_mentions", []))) or "<li>No account mentions found.</li>"
     actions = source.get("commands_and_calls_to_action") or source.get("claims_and_ctas") or []
     actions_html = "".join('<li>' + esc(item.get("summary") or item.get("text") or item) + ((' · ' + esc(timestamp(item.get("timestamp_seconds")))) if isinstance(item, dict) and item.get("timestamp_seconds") is not None else '') + '</li>' for item in actions) or "<li>No separately classified calls to action.</li>"
     comments_html = "".join('<li><strong>' + esc(item.get("author_handle") or "Public commenter") + ':</strong> ' + esc(item.get("text_summary") or item.get("summary") or "Comment summary unavailable") + '</li>' for item in source.get("public_comments", [])) or "<li>No public comments supplied.</li>"
